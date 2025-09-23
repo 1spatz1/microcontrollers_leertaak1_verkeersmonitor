@@ -39,9 +39,7 @@ bool serial_available(void) {
 }
 
 char serial_read_char(void) {
-    // Wait for data to be received
-    while (!(UCSR0A & (1 << RXC0)));
-    // Get and return received data from buffer
+    // Non-blocking read - only call this when serial_available() returns true
     return UDR0;
 }
 
@@ -123,6 +121,7 @@ int main(void) {
     bool showing_speed = false;
     bool button_was_pressed = false;
     uint32_t button_press_start = 0;
+    uint32_t last_serial_check = 0;
 
     while (1) {
         // Handle button press for unit switching and counter reset
@@ -193,8 +192,11 @@ int main(void) {
             }
         }
 
-        // Process serial commands
-        process_serial_command();
+        // Process serial commands (only check every 10ms to avoid blocking)
+        if ((millis() - last_serial_check) >= 10) {
+            process_serial_command();
+            last_serial_check = millis();
+        }
 
         // Periodic display multiplex update (~every 2 ms)
         if ((millis() - last_display_ms) >= 2) {
