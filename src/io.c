@@ -4,8 +4,10 @@
 
 static uint8_t prev_state_s1 = 1;
 static uint8_t prev_state_s2 = 1;
+static uint8_t prev_state_button = 1;
 static uint32_t last_trigger_s1 = 0;
 static uint32_t last_trigger_s2 = 0;
+static uint32_t last_trigger_button = 0;
 
 void io_init(void) {
     // Configure PD2, PD3 as inputs with internal pull-ups (sensors active-low)
@@ -52,5 +54,16 @@ bool sensor_triggered(uint8_t sensor_id) {
 }
 
 bool button_pressed(void) {
-    return !(PINC & (1 << PC5));   // active-low
+    uint32_t now = millis();
+    uint8_t current = (PINC & (1 << PC5)) ? 1 : 0;  // Read current state
+    bool pressed = (prev_state_button == 1 && current == 0);  // Edge detection
+    
+    // Debouncing: ignore presses within 200ms of last press
+    if (pressed && (now - last_trigger_button) >= 200) {
+        last_trigger_button = now;
+        prev_state_button = current;
+        return true;
+    }
+    prev_state_button = current;
+    return false;
 }
