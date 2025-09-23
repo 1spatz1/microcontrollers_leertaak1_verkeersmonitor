@@ -1,21 +1,90 @@
 #include <avr/io.h>
 #include <avr/interrupt.h>
-#include "led.h"
-#include "sensor.h"
 #include "timer.h"
-
-volatile uint8_t vehicle_count = 0;  // Current vehicle count
+#include "counter.h"
+#include "display.h"
+#include "speed.h"
+#include "io.h"
 
 int main(void) {
-    cli();                  // Disable interrupts during setup
-    InitializeLEDs();       // Set up LED pins
-    InitializeSensor();     // Set up sensor pin and interrupt
-    init_timer0();          // Start timer for millis()
-    sei();                  // Enable interrupts globally
+    timer_init();
+    io_init();
+    counter_init();
+    speed_init();
+    display_init();
+    
+    // Initialize binary LEDs to show counter value 0
+    display_counter(counter_get());
+    // Initialize 7-segment display to be clear (waiting for speed)
+    display_clear();
+    
+    sei();  // enable interrupts
 
-    display_counter(vehicle_count); // Initialize LEDs to 0
+    bool unit_kmh = true; // default display in km/h
+    uint32_t last_display_ms = 0;
+    uint32_t speed_display_time = 0;
+    bool showing_speed = false;
+    bool button_was_pressed = false;
 
     while (1) {
-        vehicle_passed();   // Continuously check for vehicle passage
+        // Handle button press for unit switching
+        bool button_pressed_now = button_pressed();
+        if (button_pressed_now && !button_was_pressed) {
+            // Button pressed (edge detection)
+            unit_kmh = !unit_kmh; // Toggle between km/h and m/s
+            // If currently showing speed, update display with new unit
+            if (showing_speed && speed_has_value()) {
+                float v = speed_get(unit_kmh);
+                display_speed(v, unit_kmh);
+            }
+        }
+        button_was_pressed = button_pressed_now;
+
+        // Check if speed display should clear (after 5 seconds)
+        if (showing_speed && (millis() - speed_display_time) > 5000) {
+            showing_speed = false;
+            // Clear the 7-segment display
+            display_clear();
+        }
+
+        // Read sensors once per loop (edge-detection inside)
+        bool s1 = sensor_triggered(SENSOR1);
+        bool s2 = sensor_triggered(SENSOR2);
+
+        // --- Handle sensor 1 (front tube)
+        if (s1) {
+            // start speed measurement
+            speed_start();
+            // inform counter about axle (but don't update display yet)
+            counter_handle_axle(SENSOR1);
+        }
+
+        // --- Handle sensor 2 (rear tube)
+        if (s2) {
+            // stop speed measurement and calculate
+            speed_stop();
+            if (speed_has_value()) {
+                // Display the actual speed
+                display_speed(speed_get(true), true); // true = km/h
+                showing_speed = true;
+                speed_display_time = millis();
+            } else {
+                // Speed measurement failed (out of range or invalid timing)
+                display_clear(); // Show "000" instead of old value
+                showing_speed = false;
+            }
+
+            // inform counter about axle
+            if (counter_handle_axle(SENSOR2)) {
+                // Vehicle completely passed -> update binary LEDs for counter
+                display_counter(counter_get());
+            }
+        }
+
+        // Periodic display multiplex update (~every 2 ms)
+        if ((millis() - last_display_ms) >= 2) {
+            display_update();
+            last_display_ms = millis();
+        }
     }
 }

@@ -1,31 +1,25 @@
 #include "timer.h"
+#include <avr/io.h>
+#include <avr/interrupt.h>
 
-volatile uint32_t system_millis = 0;  // Global millisecond counter
+volatile uint32_t system_millis = 0;
 
-// ============================================================
-// TIMER0 INTERRUPT: CALLED EVERY 1ms
-// ============================================================
-ISR(TIMER0_COMPA_vect) {
-    system_millis++; // Increment millisecond counter
+void timer_init(void) {
+    // Timer0 CTC mode, compare interrupt every 1 ms (16 MHz CPU assumed)
+    TCCR0A = (1 << WGM01);
+    TCCR0B = (1 << CS01) | (1 << CS00); // prescaler 64
+    OCR0A = 249; // (16MHz/64)/1000 - 1 = 249
+    TIMSK0 = (1 << OCIE0A);
 }
 
-// ============================================================
-// RETURN SYSTEM TIME IN MILLISECONDS
-// ============================================================
+ISR(TIMER0_COMPA_vect) {
+    system_millis++;
+}
+
 uint32_t millis(void) {
     uint32_t ms;
-    cli();           // Disable interrupts temporarily
+    cli();
     ms = system_millis;
-    sei();           // Re-enable interrupts
+    sei();
     return ms;
-}
-
-// ============================================================
-// INITIALIZE TIMER0 (1ms TICK)
-// ============================================================
-void init_timer0(void) {
-    TCCR0A = (1 << WGM01);                 // CTC mode
-    TCCR0B = (1 << CS01) | (1 << CS00);    // Prescaler 64
-    OCR0A = 249;                            // Compare match every 1ms (16MHz clock)
-    TIMSK0 |= (1 << OCIE0A);                // Enable compare match interrupt
 }
