@@ -1,7 +1,7 @@
 #include "speed.h"
 #include "timer.h"
 
-#define DEFAULT_DISTANCE 0.6f   // distance between tubes in meters
+static float distance = 0.6f;   // distance between tubes in meters (default 0.6m)
 
 static uint32_t start_time = 0;
 static float last_speed = 0.0f;
@@ -34,7 +34,7 @@ void speed_stop(void) {
         
         // Calculate speed: distance / time
         float time_seconds = dt / 1000.0f;
-        float speed_ms = DEFAULT_DISTANCE / time_seconds;  // m/s
+        float speed_ms = distance / time_seconds;  // m/s
         
         // Validate speed is within realistic range (0.1 - 10 km/h)
         float speed_kmh = speed_ms * 3.6f;
@@ -63,4 +63,14 @@ void speed_reset(void) {
     has_value = false;
     last_speed = 0.0f;
     measuring = false;
+}
+
+void speed_set_distance(float new_distance) {
+    if (new_distance >= 0.1f && new_distance <= 2.0f) {
+        distance = new_distance;
+    }
+}
+
+float speed_get_distance(void) {
+    return distance;
 }
