@@ -67,3 +67,8 @@ bool button_pressed(void) {
     prev_state_button = current;
     return false;
 }
+
+bool button_held(void) {
+    // Simple state reading for long press detection (no debouncing needed)
+    return !(PINC & (1 << PC5));   // active-low
+}

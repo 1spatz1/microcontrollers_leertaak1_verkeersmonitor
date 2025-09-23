@@ -12,5 +12,6 @@
 void io_init(void);
 bool sensor_triggered(uint8_t sensor_id);
 bool button_pressed(void);
+bool button_held(void);
 
 #endif

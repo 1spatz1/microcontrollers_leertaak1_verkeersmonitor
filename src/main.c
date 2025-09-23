@@ -25,20 +25,32 @@ int main(void) {
     uint32_t speed_display_time = 0;
     bool showing_speed = false;
     bool button_was_pressed = false;
+    uint32_t button_press_start = 0;
 
     while (1) {
-        // Handle button press for unit switching
-        bool button_pressed_now = button_pressed();
-        if (button_pressed_now && !button_was_pressed) {
-            // Button pressed (edge detection)
-            unit_kmh = !unit_kmh; // Toggle between km/h and m/s
-            // If currently showing speed, update display with new unit
-            if (showing_speed && speed_has_value()) {
-                float v = speed_get(unit_kmh);
-                display_speed(v, unit_kmh);
+        // Handle button press for unit switching and counter reset
+        bool button_held_now = button_held();
+        if (button_held_now && !button_was_pressed) {
+            // Button just pressed - start timing for long press
+            button_press_start = millis();
+        } else if (!button_held_now && button_was_pressed) {
+            // Button just released
+            uint32_t press_duration = millis() - button_press_start;
+            if (press_duration >= 2000) {
+                // Long press (2+ seconds) - reset counter
+                counter_init();  // Reset counter to 0
+                display_counter(counter_get());  // Update LED display
+            } else if (press_duration >= 50) {
+                // Short press - toggle unit
+                unit_kmh = !unit_kmh; // Toggle between km/h and m/s
+                // If currently showing speed, update display with new unit
+                if (showing_speed && speed_has_value()) {
+                    float v = speed_get(unit_kmh);
+                    display_speed(v, unit_kmh);
+                }
             }
         }
-        button_was_pressed = button_pressed_now;
+        button_was_pressed = button_held_now;
 
         // Check if speed display should clear (after 5 seconds)
         // Disabled: speed now stays displayed until next measurement starts
