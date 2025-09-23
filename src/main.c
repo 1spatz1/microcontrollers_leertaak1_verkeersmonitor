@@ -41,11 +41,12 @@ int main(void) {
         button_was_pressed = button_pressed_now;
 
         // Check if speed display should clear (after 5 seconds)
-        if (showing_speed && (millis() - speed_display_time) > 5000) {
-            showing_speed = false;
-            // Clear the 7-segment display
-            display_clear();
-        }
+        // Disabled: speed now stays displayed until next measurement starts
+        // if (showing_speed && (millis() - speed_display_time) > 5000) {
+        //     showing_speed = false;
+        //     // Clear the 7-segment display
+        //     display_clear();
+        // }
 
         // Read sensors once per loop (edge-detection inside)
         bool s1 = sensor_triggered(SENSOR1);
@@ -53,8 +54,10 @@ int main(void) {
 
         // --- Handle sensor 1 (front tube)
         if (s1) {
-            // start speed measurement
+            // start speed measurement and turn off display during measurement
             speed_start();
+            display_off();  // Turn off all segments during measurement
+            showing_speed = false;  // Stop any previous speed timeout
             // inform counter about axle (but don't update display yet)
             counter_handle_axle(SENSOR1);
         }
@@ -64,8 +67,8 @@ int main(void) {
             // stop speed measurement and calculate
             speed_stop();
             if (speed_has_value()) {
-                // Display the actual speed
-                display_speed(speed_get(true), true); // true = km/h
+                // Display the actual speed using current unit setting
+                display_speed(speed_get(unit_kmh), unit_kmh);
                 showing_speed = true;
                 speed_display_time = millis();
             } else {

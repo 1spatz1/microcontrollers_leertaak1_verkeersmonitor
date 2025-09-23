@@ -117,6 +117,14 @@ void display_clear(void) {
     decimal_point_enabled = false;
 }
 
+void display_off(void) {
+    // Turn off all segments and decimal point (measurement in progress)
+    buffer[0] = ' ';  // Use space character to indicate "off"
+    buffer[1] = ' ';
+    buffer[2] = ' ';
+    decimal_point_enabled = false;
+}
+
 void display_update(void) {
     // Turn off all digits first (HIGH = OFF for active-low digits)
     PORTD |= DIGIT_MASK;
@@ -166,8 +174,23 @@ void display_update(void) {
                 PORTC &= ~SEG_P;  // LOW = OFF (for segments)
                 break;  // Third digit (ones)
         }
+    } else if (c == ' ') {
+        // Space character = turn off all segments for this digit, but still enable the digit
+        // This creates a "blank" digit during measurement
+        switch (current_digit) {
+            case 0: 
+                PORTD &= ~DIGIT1;  // Active-LOW: turn ON digit 1
+                break;
+            case 1: 
+                PORTD &= ~DIGIT2;  // Active-LOW: turn ON digit 2
+                break;
+            case 2: 
+                PORTD &= ~DIGIT3;  // Active-LOW: turn ON digit 3
+                break;
+        }
+        // All segments and decimal point remain OFF (already turned off above)
     } else {
-        // If no valid digit, ensure decimal point is off (LOW = OFF for segments)
+        // If no valid character, ensure decimal point is off (LOW = OFF for segments)
         PORTC &= ~SEG_P;
     }
 

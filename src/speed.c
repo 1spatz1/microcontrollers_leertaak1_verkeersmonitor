@@ -25,20 +25,20 @@ void speed_stop(void) {
     if (measuring) {
         uint32_t dt = millis() - start_time;
         
-        // Reject if time is too short (< 100ms) or too long (> 3000ms)
-        if (dt < 100 || dt > 3000) {
-            has_value = false;
-            measuring = false;
-            return;
-        }
+        // Reject if time is too short (< 100ms) or too long (> 1000ms)
+        // if (dt < 100 || dt > 1000) {
+        //     has_value = false;
+        //     measuring = false;
+        //     return;
+        // }
         
         // Calculate speed: distance / time
         float time_seconds = dt / 1000.0f;
         float speed_ms = DEFAULT_DISTANCE / time_seconds;  // m/s
         
-        // Validate speed is within realistic range (0.1 - 20 km/h)
+        // Validate speed is within realistic range (0.1 - 10 km/h)
         float speed_kmh = speed_ms * 3.6f;
-        if (speed_kmh < 0.1f || speed_kmh > 20.0f) {
+        if (speed_kmh < 0.2f || speed_kmh > 10.0f) {
             has_value = false;
             measuring = false;
             return;

@@ -34,6 +34,7 @@ void display_init(void);
 void display_counter(uint8_t count);
 void display_speed(float value, bool in_kmh);
 void display_clear(void);
+void display_off(void);
 void display_update(void);
 
 #endif
